@@ -88,3 +88,5 @@ EXTERN_CVAR(Bool, gl_portals)
 EXTERN_CVAR(Bool, gl_strict_gldefs_errors)
 
 EXTERN_CVAR(Int, gl_model_light_optimization_radius)
+
+EXTERN_CVAR(Bool, gl_soft_particles)
