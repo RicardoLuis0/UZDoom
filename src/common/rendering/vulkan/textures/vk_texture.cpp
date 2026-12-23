@@ -122,6 +122,10 @@ VkTextureImage* VkTextureManager::GetTexture(const PPTextureType& type, PPTextur
 	{
 		return nullptr;
 	}
+	else if (type == PPTextureType::SceneDepthCapture)
+	{
+		return static_cast<VkHardwareTexture*>(fb->DepthTexture())->GetDepthStencil(fb->GetWidth(), fb->GetHeight());
+	}
 	else
 	{
 		I_FatalError("VkPPRenderState::GetTexture not implemented yet for this texture type");
@@ -217,7 +221,7 @@ void VkTextureManager::SetLightmap(int LMTextureSize, int LMTextureCount, const 
 	auto stagingBuffer = BufferBuilder()
 		.Size(totalSize)
 		.Usage(VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY)
-		.DebugName("VkHardwareTexture.mStagingBuffer")
+		.DebugName("VkTextureManager.mLightmapStagingBuffer")
 		.Create(fb->device.get());
 
 	uint16_t one = 0x3c00; // half-float 1.0

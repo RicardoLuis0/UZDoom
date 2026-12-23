@@ -42,6 +42,8 @@ public:
 	void Init();
 	void Deinit();
 
+	VkBuffer GetTransferBufferGPU(size_t minimumSize);
+
 	IVertexBuffer* CreateVertexBuffer();
 	IIndexBuffer* CreateIndexBuffer();
 	IDataBuffer* CreateDataBuffer(int bindingpoint, bool ssbo, bool needsresize);
@@ -67,6 +69,8 @@ private:
 	VulkanRenderDevice* fb = nullptr;
 
 	std::list<VkHardwareBuffer*> Buffers;
+
+	std::unique_ptr<VulkanBuffer> TransferBufferGPU;
 };
 
 class VkStreamBuffer

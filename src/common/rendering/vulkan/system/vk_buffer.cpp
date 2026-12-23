@@ -24,6 +24,7 @@
 #include "vk_hwbuffer.h"
 #include "vulkan/renderer/vk_streambuffer.h"
 #include "hwrenderer/data/shaderuniforms.h"
+#include "vk_renderdevice.h"
 
 VkBufferManager::VkBufferManager(VulkanRenderDevice* fb) : fb(fb)
 {
@@ -105,6 +106,20 @@ void VkBufferManager::CreateFanToTrisIndexBuffer()
 
 	FanToTrisIndexBuffer.reset(CreateIndexBuffer());
 	FanToTrisIndexBuffer->SetData(sizeof(uint32_t) * data.Size(), data.Data(), BufferUsageType::Static);
+}
+
+VkBuffer VkBufferManager::GetTransferBufferGPU(size_t minimumSize)
+{
+	if(!TransferBufferGPU || TransferBufferGPU->size < minimumSize)
+	{
+		TransferBufferGPU = BufferBuilder()
+			.Usage(VK_BUFFER_USAGE_TRANSFER_SRC_BIT|VK_BUFFER_USAGE_TRANSFER_DST_BIT, VMA_MEMORY_USAGE_UNKNOWN)
+			.MemoryType(VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)
+			.Size(minimumSize)
+			.DebugName("TransferBufferGPU")
+			.Create(fb->device.get());
+	}
+	return TransferBufferGPU->buffer;
 }
 
 /////////////////////////////////////////////////////////////////////////////
