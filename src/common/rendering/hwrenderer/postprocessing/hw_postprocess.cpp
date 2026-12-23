@@ -718,8 +718,46 @@ void PPAmbientOcclusion::UpdateTextures(int width, int height)
 	LastHeight = height;
 }
 
+int debug_showdepth = 0;
+
+ADD_RAWSTAT_ONOFF(showdepth)
+{
+	return 0;
+}
+
+STAT_ON(showdepth)
+{
+	debug_showdepth++;
+}
+
+STAT_OFF(showdepth)
+{
+	debug_showdepth--;
+}
+
 void PPAmbientOcclusion::Render(PPRenderState *renderstate, float m5, int sceneWidth, int sceneHeight)
 {
+	if(debug_showdepth)
+	{
+		AmbientCombineUniforms combineUniforms;
+		combineUniforms.SampleCount = gl_multisample;
+		combineUniforms.Scale = screen->SceneScale();
+		combineUniforms.Offset = screen->SceneOffset();
+		combineUniforms.DebugMode = 15;
+
+		renderstate->Clear();
+		renderstate->Shader = gl_multisample > 1 ? &CombineMS : &Combine;
+		renderstate->Uniforms.Set(combineUniforms);
+		renderstate->Viewport = screen->mSceneViewport;
+		renderstate->SetInputSceneDepthCapture(0);
+		renderstate->SetInputSceneFog(1);
+		renderstate->SetOutputSceneColor();
+		renderstate->SetNoBlend();
+		renderstate->Draw();
+
+		return;
+	}
+
 	if (gl_ssao == 0 || sceneWidth == 0 || sceneHeight == 0 || level_noAmbientOcclusion)
 	{
 		return;

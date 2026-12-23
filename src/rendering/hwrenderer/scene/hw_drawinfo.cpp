@@ -532,6 +532,8 @@ void HWDrawInfo::CreateScene(bool drawpsprites)
 //
 //-----------------------------------------------------------------------------
 
+extern int debug_showdepth;
+
 void HWDrawInfo::RenderScene(FRenderState &state)
 {
 	const auto &vp = Viewpoint;
@@ -574,6 +576,9 @@ void HWDrawInfo::RenderScene(FRenderState &state)
 		drawlists[GLDL_MASKEDWALLSOFS].DrawWalls(this, state, false);
 		state.ClearDepthBias();
 	}
+
+	if(debug_showdepth||gl_soft_particles)
+		screen->CaptureDepth();
 
 	screen->mBones->Map();
 	drawlists[GLDL_MODELS].Draw(this, state, false);

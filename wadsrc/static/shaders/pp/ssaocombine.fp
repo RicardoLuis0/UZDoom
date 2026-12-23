@@ -52,6 +52,11 @@ void main()
 		FragColor = vec4(attenutation, attenutation, attenutation, 1.0);
 	else if (DebugMode == 3)
 		FragColor = vec4(ssao.yyy / 1000.0, 1.0);
+	else if (DebugMode == 15)
+	{
+		double v = attenutation * attenutation * attenutation;
+		FragColor = vec4(v, v, v, 1.0);
+	}
 	else
 		FragColor = vec4(ssao.xyz, 1.0);
 }

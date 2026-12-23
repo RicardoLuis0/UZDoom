@@ -56,7 +56,18 @@ enum class ETonemapMode : uint8_t
 
 enum class PPFilterMode { Nearest, Linear };
 enum class PPWrapMode { Clamp, Repeat };
-enum class PPTextureType { CurrentPipelineTexture, NextPipelineTexture, PPTexture, SceneColor, SceneFog, SceneNormal, SceneDepth, SwapChain, ShadowMap };
+enum class PPTextureType {
+	CurrentPipelineTexture,
+	NextPipelineTexture,
+	PPTexture,
+	SceneColor,
+	SceneFog,
+	SceneNormal,
+	SceneDepth,
+	SwapChain,
+	ShadowMap,
+	SceneDepthCapture,
+};
 
 class PPTextureInput
 {
@@ -171,6 +182,11 @@ public:
 	void SetInputSceneDepth(int index, PPFilterMode filter = PPFilterMode::Nearest, PPWrapMode wrap = PPWrapMode::Clamp)
 	{
 		SetInputSpecialType(index, PPTextureType::SceneDepth, filter, wrap);
+	}
+
+	void SetInputSceneDepthCapture(int index, PPFilterMode filter = PPFilterMode::Nearest, PPWrapMode wrap = PPWrapMode::Clamp)
+	{
+		SetInputSpecialType(index, PPTextureType::SceneDepthCapture, filter, wrap);
 	}
 
 	void SetInputSpecialType(int index, PPTextureType type, PPFilterMode filter = PPFilterMode::Nearest, PPWrapMode wrap = PPWrapMode::Clamp)

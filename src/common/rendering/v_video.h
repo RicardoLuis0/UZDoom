@@ -251,6 +251,9 @@ public:
 	virtual IDataBuffer *CreateDataBuffer(int bindingpoint, bool ssbo, bool needsresize) { return nullptr; }
 	bool BuffersArePersistent() { return !!(hwcaps & RFL_BUFFER_STORAGE); }
 
+	virtual void CaptureDepth() {}
+	virtual IHardwareTexture* DepthTexture() { return nullptr; }
+
 	// This is overridable in case Vulkan does it differently.
 	virtual bool RenderTextureIsFlipped() const
 	{
