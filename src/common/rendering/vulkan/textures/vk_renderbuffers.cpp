@@ -89,7 +89,7 @@ void VkRenderBuffers::CreatePipelineDepthStencil(int width, int height)
 	ImageBuilder builder;
 	builder.Size(width, height);
 	builder.Format(PipelineDepthStencilFormat);
-	builder.Usage(VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT);
+	builder.Usage(VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
 	if (!builder.IsFormatSupported(fb->device.get()))
 	{
 		PipelineDepthStencilFormat = VK_FORMAT_D32_SFLOAT_S8_UINT;
@@ -188,7 +188,7 @@ void VkRenderBuffers::CreateSceneDepthStencil(int width, int height, VkSampleCou
 	builder.Size(width, height);
 	builder.Samples(samples);
 	builder.Format(SceneDepthStencilFormat);
-	builder.Usage(VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT);
+	builder.Usage(VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
 	if (!builder.IsFormatSupported(fb->device.get()))
 	{
 		SceneDepthStencilFormat = VK_FORMAT_D32_SFLOAT_S8_UINT;

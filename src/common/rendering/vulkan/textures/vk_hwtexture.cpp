@@ -73,19 +73,17 @@ VkTextureImage *VkHardwareTexture::GetImage(FTexture *tex, int translation, int 
 	return &mImage;
 }
 
-VkTextureImage *VkHardwareTexture::GetDepthStencil(FTexture *tex)
+VkTextureImage *VkHardwareTexture::GetDepthStencil(int w, int h)
 {
 	if (!mDepthStencil.View)
 	{
 		VkFormat format = fb->GetBuffers()->SceneDepthStencilFormat;
-		int w = tex->GetWidth();
-		int h = tex->GetHeight();
 
 		mDepthStencil.Image = ImageBuilder()
 			.Size(w, h)
 			.Samples(VK_SAMPLE_COUNT_1_BIT)
 			.Format(format)
-			.Usage(VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT)
+			.Usage(VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT)
 			.DebugName("VkHardwareTexture.DepthStencil")
 			.Create(fb->device.get());
 
@@ -94,6 +92,11 @@ VkTextureImage *VkHardwareTexture::GetDepthStencil(FTexture *tex)
 		mDepthStencil.View = ImageViewBuilder()
 			.Image(mDepthStencil.Image.get(), format, VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT)
 			.DebugName("VkHardwareTexture.DepthStencilView")
+			.Create(fb->device.get());
+
+		mDepthStencil.DepthOnlyView = ImageViewBuilder()
+			.Image(mDepthStencil.Image.get(), format, VK_IMAGE_ASPECT_DEPTH_BIT)
+			.DebugName("VkHardwareTexture.DepthStencilDepthOnlyView")
 			.Create(fb->device.get());
 
 		VkImageTransition()
@@ -149,7 +152,14 @@ void VkHardwareTexture::CreateTexture(int w, int h, int pixelsize, VkFormat form
 		.Create(fb->device.get());
 
 	uint8_t *data = (uint8_t*)stagingBuffer->Map(0, totalSize);
-	memcpy(data, pixels, totalSize);
+	if(pixels)
+	{
+		memcpy(data, pixels, totalSize);
+	}
+	else
+	{
+		memset(data, 0, totalSize);
+	}
 	stagingBuffer->Unmap();
 
 	mImage.Image = ImageBuilder()

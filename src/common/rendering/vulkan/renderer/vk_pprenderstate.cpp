@@ -104,7 +104,7 @@ void VkPPRenderState::CopyToTexture(PPTexture* dst)
 
 	auto backend = static_cast<VkPPTexture*>(dst->Backend.get());
 
-	fb->GetPostprocess()->CopyCurrentToImage(&backend->TexImage, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+	fb->CopyCurrentToImage(&backend->TexImage, CopySource::PipelineColor, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 }
 
 void VkPPRenderState::RenderScreenQuad(VkPPRenderPassSetup *passSetup, VulkanDescriptorSet *descriptorSet, VulkanFramebuffer *framebuffer, int framebufferWidth, int framebufferHeight, int x, int y, int width, int height, const void *pushConstants, uint32_t pushConstantsSize, bool stencilTest)

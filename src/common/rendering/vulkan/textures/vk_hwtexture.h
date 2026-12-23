@@ -62,7 +62,7 @@ public:
 	void CreateWipeTexture(int w, int h, const char *name);
 
 	VkTextureImage *GetImage(FTexture *tex, int translation, int flags);
-	VkTextureImage *GetDepthStencil(FTexture *tex);
+	VkTextureImage *GetDepthStencil(int w, int h);
 
 	VulkanRenderDevice* fb = nullptr;
 	std::list<VkHardwareTexture*>::iterator it;
@@ -79,6 +79,8 @@ private:
 	VkTextureImage mDepthStencil;
 
 	uint8_t* mappedSWFB = nullptr;
+
+	friend class VulkanRenderDevice;
 };
 
 class VkMaterial : public FMaterial

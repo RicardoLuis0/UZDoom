@@ -43,7 +43,16 @@ class VkHardwareDataBuffer;
 class VkHardwareTexture;
 class VkRenderBuffers;
 class VkPostprocess;
+class VkTextureImage;
 class SWSceneDrawer;
+
+enum class CopySource
+{
+	SceneColor,
+	SceneDepth,
+	PipelineColor,
+	PipelineDepth,
+};
 
 class VulkanRenderDevice : public SystemBaseFrameBuffer
 {
@@ -115,6 +124,12 @@ public:
 
 	bool RaytracingEnabled();
 
+	void CopyCurrentToImage(VkTextureImage *image, CopySource src, VkImageLayout finallayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+
+
+	virtual void CaptureDepth() override;
+	virtual IHardwareTexture* DepthTexture() override;
+
 private:
 	void RenderTextureView(FCanvasTexture* tex, std::function<void(IntRect &)> renderFunc) override;
 	void PrintStartupLog();
@@ -133,6 +148,8 @@ private:
 	std::unique_ptr<VkRenderPassManager> mRenderPassManager;
 	std::unique_ptr<VkRaytrace> mRaytrace;
 	std::unique_ptr<VkRenderState> mRenderState;
+
+	std::unique_ptr<VkHardwareTexture> mSceneDepthStencilCapture;
 
 	VkRenderBuffers *mActiveRenderBuffers = nullptr;
 

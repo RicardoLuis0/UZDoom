@@ -231,7 +231,7 @@ void VulkanRenderDevice::RenderTextureView(FCanvasTexture* tex, std::function<vo
 	auto BaseLayer = static_cast<VkHardwareTexture*>(tex->GetHardwareTexture(0, 0));
 
 	VkTextureImage *image = BaseLayer->GetImage(tex, 0, 0);
-	VkTextureImage *depthStencil = BaseLayer->GetDepthStencil(tex);
+	VkTextureImage *depthStencil = BaseLayer->GetDepthStencil(tex->GetWidth(), tex->GetHeight());
 
 	mRenderState->EndRenderPass();
 
@@ -560,4 +560,119 @@ void VulkanRenderDevice::SetSceneRenderTarget(bool useSSAO)
 bool VulkanRenderDevice::RaytracingEnabled()
 {
 	return vk_raytrace && device->SupportsExtension(VK_KHR_RAY_QUERY_EXTENSION_NAME);
+}
+
+void VulkanRenderDevice::CopyCurrentToImage(VkTextureImage *dstimage, CopySource src, VkImageLayout finallayout)
+{
+	GetRenderState()->EndRenderPass();
+
+	VkTextureImage* srcimage = nullptr;
+	bool isdepthstencil = false;
+	switch(src)
+	{
+	case CopySource::PipelineColor:
+		srcimage = mPostprocess ? &GetBuffers()->PipelineImage[mPostprocess->mCurrentPipelineImage] : nullptr;
+		break;
+	case CopySource::PipelineDepth:
+		srcimage = mPostprocess ? &GetBuffers()->PipelineDepthStencil : nullptr;
+		isdepthstencil = true;
+		break;
+	case CopySource::SceneColor:
+		srcimage = &GetBuffers()->SceneColor;
+		break;
+	case CopySource::SceneDepth:
+		srcimage = &GetBuffers()->SceneDepthStencil;
+		isdepthstencil = true;
+		break;
+	}
+
+	assert(srcimage && srcimage->Image->width == dstimage->Image->width && srcimage->Image->height == dstimage->Image->height);
+	if (!srcimage || srcimage->Image->width != dstimage->Image->width || srcimage->Image->height != dstimage->Image->height) return;
+
+	auto cmdbuffer = GetCommands()->GetTransferCommands();
+
+	VkImageLayout oldLayout = srcimage->Layout;
+
+	if(isdepthstencil)
+	{
+		VkImageTransition()
+			.AddImage(srcimage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, false)
+			.AddImage(dstimage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, true)
+			.Execute(cmdbuffer);
+
+		VkImageCopy region = {};
+		region.srcSubresource.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
+		region.srcSubresource.layerCount = 1;
+		region.dstSubresource.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
+		region.dstSubresource.layerCount = 1;
+		region.extent.width = srcimage->Image->width;
+		region.extent.height = srcimage->Image->height;
+		region.extent.depth = 1;
+
+		cmdbuffer->copyImage(
+			srcimage->Image->image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+			dstimage->Image->image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+			1, &region
+		);
+
+		VkImageTransition()
+			.AddImage(srcimage, oldLayout, false)
+			.AddImage(dstimage, finallayout, false)
+			.Execute(cmdbuffer);
+	}
+	else
+	{
+		VkImageTransition()
+			.AddImage(srcimage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, false)
+			.AddImage(dstimage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, true)
+			.Execute(cmdbuffer);
+
+		VkImageCopy region = {};
+		region.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+		region.srcSubresource.layerCount = 1;
+		region.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+		region.dstSubresource.layerCount = 1;
+		region.extent.width = srcimage->Image->width;
+		region.extent.height = srcimage->Image->height;
+		region.extent.depth = 1;
+
+		cmdbuffer->copyImage(
+			srcimage->Image->image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+			dstimage->Image->image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+			1, &region
+		);
+
+		VkImageTransition()
+			.AddImage(srcimage, oldLayout, false)
+			.AddImage(dstimage, finallayout, false)
+			.Execute(cmdbuffer);
+	}
+}
+
+void VulkanRenderDevice::CaptureDepth()
+{
+	if(GetWidth() != mSceneViewport.Width() || GetHeight() != mSceneViewport.Height()) return; // TODO grab depth for cameras/savepics
+
+	if(mSceneDepthStencilCapture)
+	{
+		auto &img = mSceneDepthStencilCapture->GetImage(nullptr, 0,0)->Image;
+		if(img->width != GetWidth() || img->height != GetHeight())
+		{
+			mSceneDepthStencilCapture.reset();
+		}
+	}
+
+	if(!mSceneDepthStencilCapture) // if was missing or reset
+	{
+		mSceneDepthStencilCapture.reset(new VkHardwareTexture(this, 4));
+		mSceneDepthStencilCapture->CreateTexture(GetWidth(), GetHeight(), 8, VK_FORMAT_R16G16B16A16_SFLOAT, nullptr, false);
+	}
+	auto depthImg = mSceneDepthStencilCapture->GetDepthStencil(GetWidth(), GetHeight());
+
+	CopyCurrentToImage(depthImg, CopySource::SceneDepth, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL);
+}
+
+IHardwareTexture* VulkanRenderDevice::DepthTexture()
+{
+	return mSceneDepthStencilCapture.get();
 }
